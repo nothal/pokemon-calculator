@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PokéCalc — the answer is a Pokémon</title>
+  <meta name="description" content="A calculator where every answer is a Pokémon. 1 + 1 = Ivysaur." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23fff' stroke='%23222' stroke-width='8'/><path d='M4 50a46 46 0 0 1 92 0z' fill='%23e3350d' stroke='%23222' stroke-width='8'/><circle cx='50' cy='50' r='13' fill='%23fff' stroke='%23222' stroke-width='8'/></svg>" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="device">
+    <header class="top">
+      <span class="lens" aria-hidden="true"></span>
+      <span class="led red" aria-hidden="true"></span>
+      <span class="led yellow" aria-hidden="true"></span>
+      <span class="led green" aria-hidden="true"></span>
+      <h1>PokéCalc</h1>
+    </header>
+
+    <section class="screen" aria-live="polite">
+      <div class="expr" id="expr">&nbsp;</div>
+      <div class="input" id="input">0</div>
+      <div class="result" id="result">
+        <div class="placeholder" id="placeholder">
+          <p>Do some math.</p>
+          <p class="hint">The answer is always a Pokémon.</p>
+        </div>
+        <div class="card" id="card" hidden>
+          <div class="art-wrap"><img id="art" alt="" width="200" height="200" /></div>
+          <div class="info">
+            <div class="dex" id="dex"></div>
+            <h2 id="name"></h2>
+            <div class="genus" id="genus"></div>
+            <div class="types" id="types"></div>
+            <div class="stats" id="stats"></div>
+            <p class="flavor" id="flavor"></p>
+            <button type="button" class="cry" id="cry" hidden>🔊 Cry</button>
+          </div>
+        </div>
+        <div class="note" id="note"></div>
+      </div>
+    </section>
+
+    <section class="keys" aria-label="Calculator keys">
+      <button data-key="clear" class="fn">AC</button>
+      <button data-key="back" class="fn">⌫</button>
+      <button data-key="(" class="fn">(</button>
+      <button data-key=")" class="fn">)</button>
+
+      <button data-key="7">7</button>
+      <button data-key="8">8</button>
+      <button data-key="9">9</button>
+      <button data-key="÷" class="op">÷</button>
+
+      <button data-key="4">4</button>
+      <button data-key="5">5</button>
+      <button data-key="6">6</button>
+      <button data-key="×" class="op">×</button>
+
+      <button data-key="1">1</button>
+      <button data-key="2">2</button>
+      <button data-key="3">3</button>
+      <button data-key="-" class="op">−</button>
+
+      <button data-key="0">0</button>
+      <button data-key=".">.</button>
+      <button data-key="^" class="op">xʸ</button>
+      <button data-key="+" class="op">+</button>
+
+      <button data-key="random" class="fn wide">🎲 Random</button>
+      <button data-key="=" class="eq wide">=</button>
+    </section>
+
+    <footer>
+      Number → National Pokédex #. Decimals round, negatives flip, big numbers wrap.<br />
+      Data &amp; images from <a href="https://pokeapi.co" target="_blank" rel="noopener">PokéAPI</a>.
+      Pokémon © Nintendo / Creatures / GAME FREAK. Fan project, not affiliated.
+    </footer>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "pokemon-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A calculator whose answer is a Pokémon (by National Pokédex number).",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
