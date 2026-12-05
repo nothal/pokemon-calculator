@@ -29,10 +29,14 @@ test("whole numbers in range are a single Pokémon", () => {
 });
 
 test("too-big numbers are split into Pokémon chunks", () => {
-  assert.deepEqual(split(5138), ["5", "138"]);
-  assert.deepEqual(split(MAX_DEX + 1), ["10", "26"]);
-  assert.deepEqual(split(10203), ["10", "203"]);
-  assert.deepEqual(split(1e21), ["1", "000000000000000000000"]);
+  assert.deepEqual(split(5138), ["513", "8"]);
+  assert.deepEqual(split(MAX_DEX + 1), ["102", "6"]);
+  assert.deepEqual(split(2000), ["200", "0"]);
+  assert.deepEqual(split(2005), ["200", "5"]);
+  assert.deepEqual(split(10050), ["1005", "0"]);
+  assert.deepEqual(split(1000006), ["1000", "006"]);
+  assert.deepEqual(split(10203), ["1020", "3"]);
+  assert.deepEqual(split(1e21), ["1000", "000000000000000000"]);
   for (const n of [123456789, 98765, 4444, 2.718281828]) {
     for (const c of toPokemonChunks(n)) assert.ok(c.dex === null || (c.dex >= 1 && c.dex <= MAX_DEX));
   }
@@ -43,12 +47,13 @@ test("decimals split on the point", () => {
   assert.equal(toPokemonChunks(3.14)[1].afterPoint, true);
   assert.deepEqual(split(12.5), ["12", "5"]);
   assert.deepEqual(split(0.05), ["05"]);
-  assert.deepEqual(toPokemonChunks(0.05)[0].dex, 5);
+  assert.deepEqual(toPokemonChunks(0.05)[0], { digits: "05", dex: 5, afterPoint: true });
   assert.deepEqual(split(1 / 3), ["333", "333", "333", "333"]);
   assert.deepEqual(split(1e-7), ["0000001"]);
 });
 
 test("zero is an empty chunk", () => {
   assert.deepEqual(toPokemonChunks(0), [{ digits: "0", dex: null, afterPoint: false }]);
-  assert.deepEqual(chunkDigits("2000").map((c) => c.digits), ["2", "000"]);
+  assert.deepEqual(chunkDigits("2000"), [{ digits: "200", dex: 200 }, { digits: "0", dex: null }]);
+  assert.deepEqual(chunkDigits("30000").map((c) => c.digits), ["300", "00"]);
 });

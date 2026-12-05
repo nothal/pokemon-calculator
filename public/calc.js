@@ -69,51 +69,40 @@ export function toPlainString(n) {
   return abs.toFixed(20).replace(/0+$/, ""); // tiny decimals like 1e-7
 }
 
-// Split a run of digits into the best chunks: as few empty ("0") chunks as possible, then as few
-// chunks needing leading zeros, then as few chunks overall. Ties keep the later chunks longest,
-// so "5138" -> "5" "138". A run of zeros that fits nowhere becomes one empty chunk (dex: null),
-// which the app shows as MissingNo.
+// Split a run of digits greedily from the left: each chunk is the largest number (up to 4
+// significant digits, leading zeros allowed) that is a real Pokédex number, so
+// "5138" -> "513" "8" and "2000" -> "200" "0". When only zeros are left, nothing fits: they become
+// one empty chunk (dex: null), which the app shows as MissingNo.
 export function chunkDigits(digits) {
-  const n = digits.length;
-  const best = [{ cost: [0, 0, 0], prev: -1 }];
-  for (let j = 1; j <= n; j++) {
-    best[j] = null;
-    for (let i = 0; i < j; i++) {
-      if (!best[i]) continue;
-      const piece = digits.slice(i, j);
-      if (piece.replace(/^0+/, "").length > 4) continue; // too big to ever be a Pokédex number
-      const value = Number(piece);
-      let step;
-      if (value >= 1 && value <= MAX_DEX) step = [0, piece[0] === "0" ? 1 : 0, 1];
-      else if (value === 0) step = [1, 0, 1]; // nothing fits: MissingNo.
-      else continue;
-      const cost = best[i].cost.map((c, k) => c + step[k]);
-      if (!best[j] || less(cost, best[j].cost)) best[j] = { cost, prev: i };
-    }
-  }
   const chunks = [];
-  for (let j = n; j > 0; j = best[j].prev) {
-    const piece = digits.slice(best[j].prev, j);
-    const value = Number(piece);
-    chunks.unshift({ digits: piece, dex: value >= 1 ? value : null });
+  let i = 0;
+  while (i < digits.length) {
+    let end = -1;
+    for (let j = i + 1; j <= digits.length; j++) {
+      const piece = digits.slice(i, j);
+      if (piece.replace(/^0+/, "").length > 4) break; // too big to ever be a Pokédex number
+      const value = Number(piece);
+      if (value >= 1 && value <= MAX_DEX) end = j;
+    }
+    if (end === -1) {
+      // Only zeros remain (any non-zero digit would have made a valid chunk).
+      chunks.push({ digits: digits.slice(i), dex: null });
+      break;
+    }
+    chunks.push({ digits: digits.slice(i, end), dex: Number(digits.slice(i, end)) });
+    i = end;
   }
   return chunks;
 }
 
-function less(a, b) {
-  for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return a[k] < b[k];
-  return false;
-}
-
 // Turn any calculator result into Pokédex chunks.
 // A whole number from 1 to MAX_DEX is one Pokémon. Anything else is read as a string of digits:
-// the sign is dropped, and the parts before and after the decimal point are chunked separately
-// (a lone leading "0." is skipped).
+// the sign is left to the caller, and the parts before and after the decimal point are chunked
+// separately (a lone leading "0." is skipped). The first chunk after the point has afterPoint set.
 export function toPokemonChunks(n) {
   const plain = toPlainString(n);
   let [whole, frac = ""] = plain.split(".");
-  const parts = [];
-  if (whole !== "0" || !frac) parts.push(whole);
-  if (frac) parts.push(frac);
-  return parts.flatMap((p, idx) => chunkDigits(p).map((c, k) => ({ ...c, afterPoint: idx > 0 && k === 0 })));
+  const mark = (chunks, afterPoint) => chunks.map((c, k) => ({ ...c, afterPoint: afterPoint && k === 0 }));
+  const out = whole !== "0" || !frac ? mark(chunkDigits(whole), false) : [];
+  return frac ? out.concat(mark(chunkDigits(frac), true)) : out;
 }

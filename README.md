@@ -3,21 +3,24 @@
 A calculator where the answer is always a Pokémon. Do some math, and the result is looked up as a
 National Pokédex number: `1 + 1` → **#0002 Ivysaur**, `5 × 5` → **#0025 Pikachu**.
 
+The answer isn't shown as a number: it's shown as Pokémon sprites. Tap a sprite for its details.
+
 If the answer isn't a whole number from 1 to 1025, it's read as a string of digits and split into
-chunks that are each a Pokémon, shown in quotes:
+chunks that are each a Pokémon. The answer is then shown in quotes, and any `−` sign or decimal `.`
+stays as a symbol between the sprites:
 
-| Answer | Chunks |
+| Answer | Shown as |
 | --- | --- |
-| `5138` | `"5"` Charmeleon, `"138"` Omanyte |
-| `3.14` | `"3"` Venusaur `.` `"14"` Kakuna (each side of the point is split separately) |
-| `0.05` | `"05"` Charmeleon (a leading `0.` is skipped; leading zeros are allowed when needed) |
-| `2000` | `"2"` Ivysaur, `"000"` MissingNo. |
+| `25` | Pikachu |
+| `5138` | “ Gothita (`513`) Weedle (`8`) ” |
+| `2000` | “ Ursaring (`200`) MissingNo. (`0`) ” |
+| `-3.14` | “ − Venusaur (`3`) . Kakuna (`14`) ” |
+| `0.05` | “ . Charmeleon (`05`) ” (a leading `0.` is skipped) |
 
-The split uses as few empty (all-zero) chunks as possible, then as few leading-zero chunks, then as
-few chunks overall; ties keep the later chunks longest. The minus sign is ignored. Tap a chunk to see
-that Pokémon's details.
+Splitting is greedy from the left: each chunk is the largest number that is a real Pokédex entry
+(leading zeros allowed when needed), then the rest is split the same way.
 
-- Anything that resolves to zero with no other Pokémon possible (`0`, `5-5`, the zeros in `2000`)
+- Anything that resolves to zero with no other Pokémon possible (`0`, `5-5`, the last zero of `2000`)
   falls back to **MissingNo.**, with a glitch sprite generated from the digits.
 - Supports `+ − × ÷ ^`, parentheses, decimals, keyboard input, and a 🎲 random button.
 

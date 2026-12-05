@@ -14,6 +14,8 @@ const OPS = "+-×÷^";
 function render() {
   inputEl.textContent = input || "0";
   inputEl.classList.toggle("small", input.length > 14);
+  inputEl.hidden = false;
+  chunksEl.hidden = true;
 }
 
 function press(key) {
@@ -50,11 +52,9 @@ async function calculate() {
     input = "";
     return;
   }
-  const shown = (value < 0 ? "-" : "") + toPlainString(value);
   exprEl.textContent = input + " =";
-  input = shown;
+  input = (value < 0 ? "-" : "") + toPlainString(value); // kept so you can keep calculating from it
   justEvaluated = true;
-  render();
   await showPokemon(value);
 }
 
@@ -133,49 +133,66 @@ async function showPokemon(value) {
   chunks = all.slice(0, MAX_CHUNKS);
   selected = Math.max(0, chunks.findIndex((c) => c.dex !== null));
 
-  const reasons = [];
-  if (value < 0) reasons.push("minus sign dropped");
-  if (chunks.length > 1) reasons.push(`not a single Pokédex number, so read as digits`);
-  if (all.length > chunks.length) reasons.push(`first ${MAX_CHUNKS} of ${all.length} chunks shown`);
-  note.textContent = reasons.length ? `(${reasons.join("; ")})` : "";
+  note.textContent = all.length > chunks.length ? `(first ${MAX_CHUNKS} of ${all.length} Pokémon shown)` : "";
 
-  renderChunks();
+  renderChunks(value < 0);
   await showDetail(myRequest);
 
-  // Fill in chip sprites and names as they arrive.
+  // Fill in the sprites as they arrive.
   chunks.forEach((c, i) => {
     if (c.dex === null) return;
     getPokemon(c.dex).then((data) => {
       if (myRequest !== requestId) return;
-      const chip = chunksEl.children[i];
-      chip.title = `#${c.dex} ${data.name}`;
+      const chip = chipEls[i];
+      chip.title = data.name;
+      chip.setAttribute("aria-label", data.name);
       const img = chip.querySelector("img");
       if (data.sprite) img.src = data.sprite;
       img.alt = data.name;
-      chip.querySelector(".chip-name").textContent = data.name;
-    }).catch(() => {});
+      chip.classList.remove("pending");
+    }).catch(() => chipEls[i]?.classList.add("failed"));
   });
 }
 
-function renderChunks() {
+let chipEls = [];
+
+// The answer as sprites: digits become Pokémon, while "-", "." and quotes (for a split answer) stay.
+function renderChunks(negative) {
   chunksEl.innerHTML = "";
-  chunksEl.hidden = chunks.length < 2;
+  chipEls = [];
+  const symbol = (text, cls) => {
+    const el = document.createElement("span");
+    el.className = "sym " + cls;
+    el.textContent = text;
+    chunksEl.append(el);
+  };
+  const quoted = chunks.length > 1;
+  if (quoted) symbol("\u201C", "quote");
+  if (negative) symbol("\u2212", "minus");
   chunks.forEach((c, i) => {
+    if (c.afterPoint) symbol(".", "point");
     const chip = document.createElement("button");
     chip.type = "button";
-    chip.className = "chip" + (c.dex === null ? " missingno" : "") + (c.afterPoint ? " after-point" : "");
-    chip.innerHTML = `<span class="quote"></span><img alt="" width="48" height="48" /><span class="chip-name"></span>`;
-    chip.querySelector(".quote").textContent = `"${c.digits}"`;
-    chip.querySelector(".chip-name").textContent = c.dex === null ? MISSINGNO.name : "…";
-    if (c.dex === null) chip.querySelector("img").src = missingNoSprite(c.digits);
+    chip.className = "sprite" + (c.dex === null ? " missingno" : " pending");
+    chip.innerHTML = `<img alt="" width="64" height="64" />`;
+    if (c.dex === null) {
+      chip.querySelector("img").src = missingNoSprite(c.digits);
+      chip.querySelector("img").alt = chip.title = MISSINGNO.name;
+      chip.setAttribute("aria-label", MISSINGNO.name);
+    }
     chip.setAttribute("aria-pressed", String(i === selected));
     chip.addEventListener("click", () => {
       selected = i;
-      [...chunksEl.children].forEach((el, k) => el.setAttribute("aria-pressed", String(k === i)));
+      chipEls.forEach((el, k) => el.setAttribute("aria-pressed", String(k === i)));
       showDetail(requestId);
     });
+    chipEls.push(chip);
     chunksEl.append(chip);
   });
+  if (quoted) symbol("\u201D", "quote");
+  chunksEl.classList.toggle("many", chunks.length > 6);
+  inputEl.hidden = true;
+  chunksEl.hidden = false;
 }
 
 async function showDetail(myRequest) {
@@ -188,7 +205,7 @@ async function showDetail(myRequest) {
   const dex = c.dex;
 
   card.classList.add("loading");
-  $("dex").textContent = (chunks.length > 1 ? `"${c.digits}" → ` : "") + "#" + String(dex).padStart(4, "0");
+  $("dex").textContent = "#" + String(dex).padStart(4, "0");
   $("name").textContent = "???";
   $("genus").textContent = "";
   $("types").innerHTML = "";
@@ -212,7 +229,7 @@ async function showDetail(myRequest) {
 
 function showData(c, data, src, cry) {
   card.classList.remove("loading");
-  $("dex").textContent = (chunks.length > 1 ? `"${c.digits}" → ` : "") + "#" + String(c.dex ?? 0).padStart(4, "0");
+  $("dex").textContent = "#" + String(c.dex ?? 0).padStart(4, "0");
   $("name").textContent = data.name;
   $("genus").textContent = data.genus;
   $("types").innerHTML = data.types.map((t) => `<span class="type t-${t}">${t}</span>`).join("");
