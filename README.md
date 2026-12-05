@@ -12,8 +12,8 @@ stays as a symbol between the sprites:
 | Answer | Shown as |
 | --- | --- |
 | `25` | Pikachu |
-| `5138` | “ Gothita (`513`) Weedle (`8`) ” |
-| `2000` | “ Ursaring (`200`) MissingNo. (`0`) ” |
+| `5138` | “ Pansear (`513`) Wartortle (`8`) ” |
+| `2000` | “ Misdreavus (`200`) MissingNo. (`0`) ” |
 | `-3.14` | “ − Venusaur (`3`) . Kakuna (`14`) ” |
 | `0.05` | “ . Charmeleon (`05`) ” (a leading `0.` is skipped) |
 
