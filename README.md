@@ -40,6 +40,9 @@ npm run dev     # http://localhost:8787
 npm test
 ```
 
+The social preview (`public/og.png`) is generated from the running app: start `npm run dev`, then
+run `node scripts/og-image.cjs`.
+
 ## Deploy
 
 ```sh
