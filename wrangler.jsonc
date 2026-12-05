@@ -6,7 +6,7 @@
   // Served at https://pokecalc.nonth.dev (the nonth.dev zone must be on the same Cloudflare account).
   // Cloudflare creates the DNS record and certificate on deploy.
   "routes": [{ "pattern": "pokecalc.nonth.dev", "custom_domain": true }],
-  "workers_dev": true,
+  "workers_dev": false,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
