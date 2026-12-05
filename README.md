@@ -50,8 +50,8 @@ npx wrangler login
 npm run deploy
 ```
 
-The Worker is served at **https://pokecalc.nonth.dev** (a Workers Custom Domain set in
-`wrangler.jsonc`) and at its `*.workers.dev` address. The `nonth.dev` zone has to be on the same
+The Worker is served only at **https://pokecalc.nonth.dev** (a Workers Custom Domain set in
+`wrangler.jsonc`; the `*.workers.dev` address is turned off). The `nonth.dev` zone has to be on the same
 Cloudflare account; Cloudflare creates the DNS record and certificate on the first deploy.
 
 Fan project. Pokémon © Nintendo / Creatures / GAME FREAK. Data and images from PokéAPI.
