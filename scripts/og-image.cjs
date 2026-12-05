@@ -61,8 +61,6 @@ for (const d of Object.values(DATA)) {
     .text { position: absolute; left: 80px; top: 0; bottom: 0; width: 540px; display: flex; flex-direction: column; justify-content: center; }
     h1 { font-size: 92px; letter-spacing: -1px; color: #c62828; line-height: 1; }
     .tag { font-size: 36px; font-weight: 700; margin-top: 18px; line-height: 1.2; }
-    .eq { margin-top: 34px; font-size: 27px; font-family: ui-monospace, Menlo, monospace; opacity: .75; }
-    .eq b { color: #c62828; }
     .url { margin-top: 40px; font-size: 26px; font-weight: 700; opacity: .55; }
     .shot {
       position: absolute; right: 70px; top: 46px; width: 460px; transform: rotate(3deg);
@@ -73,7 +71,6 @@ for (const d of Object.values(DATA)) {
     <div class="text">
       <h1>PokéCalc</h1>
       <div class="tag">A calculator where the answer is always a Pokémon.</div>
-      <div class="eq">(3−7²)÷7.36 = <b>−Charizard.Pikachu</b></div>
       <div class="url">pokecalc.nonth.dev</div>
     </div>
     <img class="shot" src="${img}" />
