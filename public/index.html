@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PokéCalc — the answer is a Pokémon</title>
-  <meta name="description" content="A calculator where every answer is a Pokémon. 1 + 1 = Ivysaur." />
+  <meta name="description" content="A calculator where every answer is a Pokémon. 1 + 1 = Ivysaur. 5138 = Charmeleon + Omanyte." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23fff' stroke='%23222' stroke-width='8'/><path d='M4 50a46 46 0 0 1 92 0z' fill='%23e3350d' stroke='%23222' stroke-width='8'/><circle cx='50' cy='50' r='13' fill='%23fff' stroke='%23222' stroke-width='8'/></svg>" />
   <link rel="stylesheet" href="/style.css" />
 </head>
@@ -21,6 +21,7 @@
     <section class="screen" aria-live="polite">
       <div class="expr" id="expr">&nbsp;</div>
       <div class="input" id="input">0</div>
+      <div class="chunks" id="chunks" hidden aria-label="Pokémon in this answer"></div>
       <div class="result" id="result">
         <div class="placeholder" id="placeholder">
           <p>Do some math.</p>
@@ -73,7 +74,7 @@
     </section>
 
     <footer>
-      Number → National Pokédex #. Decimals round, negatives flip, big numbers wrap.<br />
+      Number → National Pokédex #. Too big or not whole? It's read as a string of digits and split into Pokémon.<br />
       Data &amp; images from <a href="https://pokeapi.co" target="_blank" rel="noopener">PokéAPI</a>.
       Pokémon © Nintendo / Creatures / GAME FREAK. Fan project, not affiliated.
     </footer>

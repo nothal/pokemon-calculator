@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate, toDexNumber, MAX_DEX } from "../public/calc.js";
+import { evaluate, toPokemonChunks, chunkDigits, MAX_DEX } from "../public/calc.js";
 
 test("evaluate basics", () => {
   assert.equal(evaluate("1+1"), 2);
@@ -20,11 +20,35 @@ test("evaluate errors", () => {
   assert.throws(() => evaluate("10^999"), /wild/);
 });
 
-test("toDexNumber", () => {
-  assert.equal(toDexNumber(25), 25);
-  assert.equal(toDexNumber(0), null);
-  assert.equal(toDexNumber(-6), 6);
-  assert.equal(toDexNumber(2.6), 3);
-  assert.equal(toDexNumber(MAX_DEX), MAX_DEX);
-  assert.equal(toDexNumber(MAX_DEX + 1), 1);
+const split = (n) => toPokemonChunks(n).map((c) => c.digits);
+
+test("whole numbers in range are a single Pokémon", () => {
+  assert.deepEqual(toPokemonChunks(25), [{ digits: "25", dex: 25, afterPoint: false }]);
+  assert.deepEqual(split(MAX_DEX), ["1025"]);
+  assert.deepEqual(split(-6), ["6"]);
+});
+
+test("too-big numbers are split into Pokémon chunks", () => {
+  assert.deepEqual(split(5138), ["5", "138"]);
+  assert.deepEqual(split(MAX_DEX + 1), ["10", "26"]);
+  assert.deepEqual(split(10203), ["10", "203"]);
+  assert.deepEqual(split(1e21), ["1", "000000000000000000000"]);
+  for (const n of [123456789, 98765, 4444, 2.718281828]) {
+    for (const c of toPokemonChunks(n)) assert.ok(c.dex === null || (c.dex >= 1 && c.dex <= MAX_DEX));
+  }
+});
+
+test("decimals split on the point", () => {
+  assert.deepEqual(split(3.14), ["3", "14"]);
+  assert.equal(toPokemonChunks(3.14)[1].afterPoint, true);
+  assert.deepEqual(split(12.5), ["12", "5"]);
+  assert.deepEqual(split(0.05), ["05"]);
+  assert.deepEqual(toPokemonChunks(0.05)[0].dex, 5);
+  assert.deepEqual(split(1 / 3), ["333", "333", "333", "333"]);
+  assert.deepEqual(split(1e-7), ["0000001"]);
+});
+
+test("zero is an empty chunk", () => {
+  assert.deepEqual(toPokemonChunks(0), [{ digits: "0", dex: null, afterPoint: false }]);
+  assert.deepEqual(chunkDigits("2000").map((c) => c.digits), ["2", "000"]);
 });

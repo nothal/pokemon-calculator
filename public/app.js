@@ -1,7 +1,7 @@
-import { evaluate, toDexNumber, MAX_DEX } from "./calc.js";
+import { evaluate, toPokemonChunks, toPlainString, MAX_DEX } from "./calc.js";
 
 const $ = (id) => document.getElementById(id);
-const exprEl = $("expr"), inputEl = $("input"), card = $("card"), placeholder = $("placeholder"), note = $("note");
+const exprEl = $("expr"), inputEl = $("input"), card = $("card"), placeholder = $("placeholder"), note = $("note"), chunksEl = $("chunks");
 
 let input = "";
 let justEvaluated = false;
@@ -50,7 +50,7 @@ async function calculate() {
     input = "";
     return;
   }
-  const shown = Number.isInteger(value) ? String(value) : String(+value.toPrecision(12));
+  const shown = (value < 0 ? "-" : "") + toPlainString(value);
   exprEl.textContent = input + " =";
   input = shown;
   justEvaluated = true;
@@ -58,26 +58,89 @@ async function calculate() {
   await showPokemon(value);
 }
 
+const MAX_CHUNKS = 24;
+let chunks = [];
+let selected = 0;
+
+async function getPokemon(dex) {
+  if (!pokeCache.has(dex)) {
+    // Store the promise so parallel requests for the same number share one fetch.
+    pokeCache.set(dex, fetch(`/api/pokemon/${dex}`).then(async (res) => {
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }));
+    pokeCache.get(dex).catch(() => pokeCache.delete(dex));
+  }
+  return pokeCache.get(dex);
+}
+
 async function showPokemon(value) {
   const myRequest = ++requestId;
-  const dex = toDexNumber(value);
+  const all = toPokemonChunks(value);
+  chunks = all.slice(0, MAX_CHUNKS);
+  selected = Math.max(0, chunks.findIndex((c) => c.dex !== null));
+
   const reasons = [];
-  if (!Number.isInteger(value)) reasons.push(`rounded ${+value.toPrecision(8)} → ${Math.round(value)}`);
-  if (Math.round(value) < 0) reasons.push("negative flipped to positive");
-  if (dex !== null && Math.abs(Math.round(value)) > MAX_DEX) reasons.push(`wrapped around the ${MAX_DEX}-entry Pokédex`);
+  if (value < 0) reasons.push("minus sign dropped");
+  if (chunks.length > 1) reasons.push(`not a single Pokédex number, so read as digits`);
+  if (all.length > chunks.length) reasons.push(`first ${MAX_CHUNKS} of ${all.length} chunks shown`);
   note.textContent = reasons.length ? `(${reasons.join("; ")})` : "";
 
-  if (dex === null) {
+  renderChunks();
+  await showDetail(myRequest);
+
+  // Fill in chip sprites and names as they arrive.
+  chunks.forEach((c, i) => {
+    if (c.dex === null) return;
+    getPokemon(c.dex).then((data) => {
+      if (myRequest !== requestId) return;
+      const chip = chunksEl.children[i];
+      chip.title = `#${c.dex} ${data.name}`;
+      const img = chip.querySelector("img");
+      if (data.sprite) img.src = data.sprite;
+      img.alt = data.name;
+      chip.querySelector(".chip-name").textContent = data.name;
+    }).catch(() => {});
+  });
+}
+
+function renderChunks() {
+  chunksEl.innerHTML = "";
+  chunksEl.hidden = chunks.length < 2;
+  chunks.forEach((c, i) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip" + (c.dex === null ? " empty" : "") + (c.afterPoint ? " after-point" : "");
+    chip.innerHTML = `<span class="quote"></span><img alt="" width="48" height="48" /><span class="chip-name"></span>`;
+    chip.querySelector(".quote").textContent = `"${c.digits}"`;
+    chip.querySelector(".chip-name").textContent = c.dex === null ? "grass" : "…";
+    chip.setAttribute("aria-pressed", String(i === selected));
+    chip.addEventListener("click", () => {
+      selected = i;
+      [...chunksEl.children].forEach((el, k) => el.setAttribute("aria-pressed", String(k === i)));
+      showDetail(requestId);
+    });
+    chunksEl.append(chip);
+  });
+}
+
+async function showDetail(myRequest) {
+  const c = chunks[selected];
+  if (!c || c.dex === null) {
     card.hidden = true;
     placeholder.hidden = false;
-    placeholder.innerHTML = "<p>Zero… no Pokémon here.</p><p class='hint'>Just tall grass rustling.</p>";
+    placeholder.innerHTML = c && chunks.length > 1
+      ? `<p>"${c.digits}" is no Pokémon.</p><p class='hint'>Just tall grass rustling.</p>`
+      : "<p>Zero… no Pokémon here.</p><p class='hint'>Just tall grass rustling.</p>";
     return;
   }
+  const dex = c.dex;
 
   placeholder.hidden = true;
   card.hidden = false;
   card.classList.add("loading");
-  $("dex").textContent = "#" + String(dex).padStart(4, "0");
+  $("dex").textContent = (chunks.length > 1 ? `"${c.digits}" → ` : "") + "#" + String(dex).padStart(4, "0");
   $("name").textContent = "???";
   $("genus").textContent = "";
   $("types").innerHTML = "";
@@ -87,14 +150,8 @@ async function showPokemon(value) {
   $("art").removeAttribute("src");
 
   try {
-    let data = pokeCache.get(dex);
-    if (!data) {
-      const res = await fetch(`/api/pokemon/${dex}`);
-      data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Request failed");
-      pokeCache.set(dex, data);
-    }
-    if (myRequest !== requestId) return; // a newer calculation replaced this one
+    const data = await getPokemon(dex);
+    if (myRequest !== requestId || chunks[selected] !== c) return; // something newer is showing
     $("name").textContent = data.name;
     $("genus").textContent = data.genus;
     $("types").innerHTML = data.types.map((t) => `<span class="type t-${t}">${t}</span>`).join("");
@@ -109,7 +166,7 @@ async function showPokemon(value) {
       cryAudio = data.cry;
     }
   } catch (e) {
-    if (myRequest !== requestId) return;
+    if (myRequest !== requestId || chunks[selected] !== c) return;
     $("name").textContent = "It fled!";
     $("flavor").textContent = e.message;
   } finally {

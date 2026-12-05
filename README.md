@@ -3,7 +3,20 @@
 A calculator where the answer is always a Pokémon. Do some math, and the result is looked up as a
 National Pokédex number: `1 + 1` → **#0002 Ivysaur**, `5 × 5` → **#0025 Pikachu**.
 
-- Decimals are rounded, negatives are flipped to positive, and numbers above 1025 wrap around.
+If the answer isn't a whole number from 1 to 1025, it's read as a string of digits and split into
+chunks that are each a Pokémon, shown in quotes:
+
+| Answer | Chunks |
+| --- | --- |
+| `5138` | `"5"` Charmeleon, `"138"` Omanyte |
+| `3.14` | `"3"` Venusaur `.` `"14"` Kakuna (each side of the point is split separately) |
+| `0.05` | `"05"` Charmeleon (a leading `0.` is skipped; leading zeros are allowed when needed) |
+| `2000` | `"2"` Ivysaur, `"000"` tall grass |
+
+The split uses as few empty (all-zero) chunks as possible, then as few leading-zero chunks, then as
+few chunks overall; ties keep the later chunks longest. The minus sign is ignored. Tap a chunk to see
+that Pokémon's details.
+
 - `0` gives you… nothing but tall grass.
 - Supports `+ − × ÷ ^`, parentheses, decimals, keyboard input, and a 🎲 random button.
 
