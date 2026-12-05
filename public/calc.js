@@ -71,7 +71,8 @@ export function toPlainString(n) {
 
 // Split a run of digits into the best chunks: as few empty ("0") chunks as possible, then as few
 // chunks needing leading zeros, then as few chunks overall. Ties keep the later chunks longest,
-// so "5138" -> "5" "138". A run of zeros that fits nowhere becomes one empty chunk.
+// so "5138" -> "5" "138". A run of zeros that fits nowhere becomes one empty chunk (dex: null),
+// which the app shows as MissingNo.
 export function chunkDigits(digits) {
   const n = digits.length;
   const best = [{ cost: [0, 0, 0], prev: -1 }];
@@ -84,7 +85,7 @@ export function chunkDigits(digits) {
       const value = Number(piece);
       let step;
       if (value >= 1 && value <= MAX_DEX) step = [0, piece[0] === "0" ? 1 : 0, 1];
-      else if (value === 0) step = [1, 0, 1]; // nothing fits: an empty patch of grass
+      else if (value === 0) step = [1, 0, 1]; // nothing fits: MissingNo.
       else continue;
       const cost = best[i].cost.map((c, k) => c + step[k]);
       if (!best[j] || less(cost, best[j].cost)) best[j] = { cost, prev: i };

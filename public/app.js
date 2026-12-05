@@ -59,6 +59,58 @@ async function calculate() {
 }
 
 const MAX_CHUNKS = 24;
+
+// Fallback for chunks of zeros that no real Pokémon fits.
+const MISSINGNO = {
+  name: "MissingNo.",
+  genus: "??? Pokémon",
+  types: ["bird", "normal"],
+  height: 3.0,
+  weight: 1590.8,
+  flavor: "A scrambled record that turns up when a number resolves to nothing. Its data is corrupted, and nobody knows what it is.",
+};
+
+// A deterministic glitch-block sprite drawn from the chunk's digits.
+const glitchCache = new Map();
+function missingNoSprite(seedText) {
+  if (glitchCache.has(seedText)) return glitchCache.get(seedText);
+  let seed = 2166136261;
+  for (const ch of seedText + ":" + seedText.length) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
+  const rand = () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822507) ^ Math.imul(seed ^ (seed >>> 13), 3266489909)) >>> 0) / 4294967296;
+  const N = 12, canvas = document.createElement("canvas");
+  canvas.width = canvas.height = N;
+  const g = canvas.getContext("2d");
+  const palette = ["#1b1b1b", "#5a5a5a", "#a8a8a8", "#e8e8e8", "#3a2f6b", "#7a5ca8"];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      // Leave a ragged gap in the top-left so it reads as a broken block, not a square.
+      if (x + y < 5 + rand() * 3 && rand() < 0.85) continue;
+      g.fillStyle = palette[Math.floor(rand() * palette.length)];
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  const url = canvas.toDataURL();
+  glitchCache.set(seedText, url);
+  return url;
+}
+
+// A short burst of noise for MissingNo.'s "cry".
+function playGlitchCry() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const len = Math.floor(ctx.sampleRate * 0.6);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  let hold = 0, v = 0;
+  for (let i = 0; i < len; i++) {
+    if (hold-- <= 0) { v = Math.random() * 2 - 1; hold = Math.floor(Math.random() * 400); }
+    data[i] = v * 0.25 * (1 - i / len);
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx.destination);
+  src.onended = () => ctx.close();
+  src.start();
+}
 let chunks = [];
 let selected = 0;
 
@@ -111,10 +163,11 @@ function renderChunks() {
   chunks.forEach((c, i) => {
     const chip = document.createElement("button");
     chip.type = "button";
-    chip.className = "chip" + (c.dex === null ? " empty" : "") + (c.afterPoint ? " after-point" : "");
+    chip.className = "chip" + (c.dex === null ? " missingno" : "") + (c.afterPoint ? " after-point" : "");
     chip.innerHTML = `<span class="quote"></span><img alt="" width="48" height="48" /><span class="chip-name"></span>`;
     chip.querySelector(".quote").textContent = `"${c.digits}"`;
-    chip.querySelector(".chip-name").textContent = c.dex === null ? "grass" : "…";
+    chip.querySelector(".chip-name").textContent = c.dex === null ? MISSINGNO.name : "…";
+    if (c.dex === null) chip.querySelector("img").src = missingNoSprite(c.digits);
     chip.setAttribute("aria-pressed", String(i === selected));
     chip.addEventListener("click", () => {
       selected = i;
@@ -127,18 +180,13 @@ function renderChunks() {
 
 async function showDetail(myRequest) {
   const c = chunks[selected];
-  if (!c || c.dex === null) {
-    card.hidden = true;
-    placeholder.hidden = false;
-    placeholder.innerHTML = c && chunks.length > 1
-      ? `<p>"${c.digits}" is no Pokémon.</p><p class='hint'>Just tall grass rustling.</p>`
-      : "<p>Zero… no Pokémon here.</p><p class='hint'>Just tall grass rustling.</p>";
-    return;
-  }
-  const dex = c.dex;
-
+  if (!c) return;
   placeholder.hidden = true;
   card.hidden = false;
+  card.classList.toggle("glitch", c.dex === null);
+  if (c.dex === null) return showData(c, MISSINGNO, missingNoSprite(c.digits), "glitch");
+  const dex = c.dex;
+
   card.classList.add("loading");
   $("dex").textContent = (chunks.length > 1 ? `"${c.digits}" → ` : "") + "#" + String(dex).padStart(4, "0");
   $("name").textContent = "???";
@@ -152,19 +200,7 @@ async function showDetail(myRequest) {
   try {
     const data = await getPokemon(dex);
     if (myRequest !== requestId || chunks[selected] !== c) return; // something newer is showing
-    $("name").textContent = data.name;
-    $("genus").textContent = data.genus;
-    $("types").innerHTML = data.types.map((t) => `<span class="type t-${t}">${t}</span>`).join("");
-    $("stats").textContent = `${data.height} m · ${data.weight} kg`;
-    $("flavor").textContent = data.flavor;
-    const art = $("art");
-    const src = data.image || data.sprite;
-    art.hidden = !src;
-    if (src) { art.src = src; art.alt = data.name; }
-    if (data.cry) {
-      $("cry").hidden = false;
-      cryAudio = data.cry;
-    }
+    showData(c, data, data.image || data.sprite, data.cry);
   } catch (e) {
     if (myRequest !== requestId || chunks[selected] !== c) return;
     $("name").textContent = "It fled!";
@@ -174,8 +210,24 @@ async function showDetail(myRequest) {
   }
 }
 
+function showData(c, data, src, cry) {
+  card.classList.remove("loading");
+  $("dex").textContent = (chunks.length > 1 ? `"${c.digits}" → ` : "") + "#" + String(c.dex ?? 0).padStart(4, "0");
+  $("name").textContent = data.name;
+  $("genus").textContent = data.genus;
+  $("types").innerHTML = data.types.map((t) => `<span class="type t-${t}">${t}</span>`).join("");
+  $("stats").textContent = `${data.height} m · ${data.weight} kg`;
+  $("flavor").textContent = data.flavor;
+  const art = $("art");
+  art.hidden = !src;
+  if (src) { art.src = src; art.alt = data.name; }
+  cryAudio = cry || null;
+  $("cry").hidden = !cryAudio;
+}
+
 $("cry").addEventListener("click", () => {
   if (!cryAudio) return;
+  if (cryAudio === "glitch") return playGlitchCry();
   const a = new Audio(cryAudio);
   a.volume = 0.4;
   a.play().catch(() => {});

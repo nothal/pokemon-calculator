@@ -11,13 +11,14 @@ chunks that are each a Pokémon, shown in quotes:
 | `5138` | `"5"` Charmeleon, `"138"` Omanyte |
 | `3.14` | `"3"` Venusaur `.` `"14"` Kakuna (each side of the point is split separately) |
 | `0.05` | `"05"` Charmeleon (a leading `0.` is skipped; leading zeros are allowed when needed) |
-| `2000` | `"2"` Ivysaur, `"000"` tall grass |
+| `2000` | `"2"` Ivysaur, `"000"` MissingNo. |
 
 The split uses as few empty (all-zero) chunks as possible, then as few leading-zero chunks, then as
 few chunks overall; ties keep the later chunks longest. The minus sign is ignored. Tap a chunk to see
 that Pokémon's details.
 
-- `0` gives you… nothing but tall grass.
+- Anything that resolves to zero with no other Pokémon possible (`0`, `5-5`, the zeros in `2000`)
+  falls back to **MissingNo.**, with a glitch sprite generated from the digits.
 - Supports `+ − × ÷ ^`, parentheses, decimals, keyboard input, and a 🎲 random button.
 
 Built as a single Cloudflare Worker with static assets:

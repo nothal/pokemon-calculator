@@ -103,9 +103,12 @@ footer a { color: #fff; }
 .chip img { width: 48px; height: 48px; image-rendering: pixelated; }
 .chip img:not([src]) { visibility: hidden; }
 .chip .chip-name { font-size: .65rem; opacity: .75; max-width: 80px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chip.empty { opacity: .6; }
-.chip.empty img { display: none; }
-.chip.empty .chip-name::before { content: "🌿 "; }
+.chip.missingno .chip-name { font-family: ui-monospace, Menlo, monospace; }
+.card.glitch .art-wrap { background: repeating-linear-gradient(0deg, #d9d9d9 0 3px, #cfcfcf 3px 6px); border-radius: 8px; }
+.card.glitch .art-wrap img { image-rendering: pixelated; width: 80%; height: 80%; animation: pop .45s cubic-bezier(.3,1.6,.5,1), jitter 1.8s steps(1) infinite .45s; }
+.card.glitch h2 { font-family: ui-monospace, Menlo, monospace; text-shadow: 2px 0 #c0f, -2px 0 #0cf; }
+.t-bird{background:#6a6a8a}
+@keyframes jitter { 0%,92%,100% { transform: none; } 94% { transform: translateX(3px) skewX(8deg); } 97% { transform: translateX(-2px); } }
 .chip.after-point { position: relative; margin-left: 14px; }
 .chip.after-point::before { content: "."; position: absolute; left: -12px; bottom: 2px; font-size: 1.6rem; font-weight: 900; }
 
